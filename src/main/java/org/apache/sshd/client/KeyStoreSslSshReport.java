@@ -692,7 +692,7 @@ public class KeyStoreSslSshReport {
 					//
 			} // while
 				//
-			if ((map == null || map.isEmpty()) && tempMap != null && !tempMap.isEmpty()) {
+			if (isEmpty(map) && !isEmpty(tempMap)) {
 				//
 				final Optional<String> optional = max(stream(keySet(tempMap)),
 						Comparator.comparingInt(StringUtils::length));
@@ -711,6 +711,10 @@ public class KeyStoreSslSshReport {
 			//
 		return map;
 		//
+	}
+
+	private static boolean isEmpty(final Map<?, ?> instance) {
+		return instance == null || instance.isEmpty();
 	}
 
 	private static <R, C, V> V get(final Table<R, C, V> instance, final R rowKey, final C columnKey) {
@@ -1020,7 +1024,8 @@ public class KeyStoreSslSshReport {
 				} // if
 					//
 				name = StringUtils.substringAfter(
-						getName(getSubjectX500Principal(x509Certificate = cast(X509Certificate.class, get(list, i)))), '=');
+						getName(getSubjectX500Principal(x509Certificate = cast(X509Certificate.class, get(list, i)))),
+						'=');
 				//
 				date = getNotAfter(x509Certificate);
 				//
