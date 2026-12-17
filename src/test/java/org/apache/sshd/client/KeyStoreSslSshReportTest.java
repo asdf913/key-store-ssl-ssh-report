@@ -84,6 +84,7 @@ import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import com.google.common.collect.Multimap;
 import com.google.common.collect.Table;
 import com.google.common.net.HostAndPort;
 import com.google.common.reflect.Reflection;
@@ -214,7 +215,7 @@ public class KeyStoreSslSshReportTest {
 
 	private static class IH implements InvocationHandler {
 
-		private Boolean test, containsKey, isEmpty, hasMoreElements, add, anyMatch, isSuccess;
+		private Boolean test, containsKey, isEmpty, hasMoreElements, add, anyMatch, isSuccess, put, putAll;
 
 		private Integer size, length;
 
@@ -390,6 +391,22 @@ public class KeyStoreSslSshReportTest {
 				//
 				return null;
 				//
+			} else if (proxy instanceof Multimap) {
+				//
+				if (Objects.equals(name, "put")) {
+					//
+					return put;
+					//
+				} else if (Objects.equals(name, "putAll")) {
+					//
+					return putAll;
+					//
+				} else if (Objects.equals(name, "keySet")) {
+					//
+					return null;
+					//
+				} // if
+					//
 			} // if
 				//
 			throw new Throwable(name);

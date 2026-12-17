@@ -46,9 +46,11 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.Spliterator;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
@@ -111,6 +113,8 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
 import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.LinkedListMultimap;
+import com.google.common.collect.Multimap;
 import com.google.common.collect.Table;
 import com.google.common.net.HostAndPort;
 import com.google.common.reflect.Reflection;
@@ -662,22 +666,46 @@ public class KeyStoreSslSshReport {
 			//
 			final Enumeration<String> aliases = aliases(keyStore);
 			//
+			Map<String, X509Certificate> tempMap = null;
+			//
 			while (hasMoreElements(aliases)) {
 				//
 				if ((isCertificateEntry(keyStore, alias = nextElement(aliases)) || isKeyEntry(keyStore, alias))
 						&& (certificate = getCertificate(keyStore, alias)) instanceof X509Certificate
 						&& (x509Certificate = (X509Certificate) certificate) != null
-						&& isValid(DomainValidator.getInstance(),
-								lcs = longestCommonSubstring(getName(getSubjectX500Principal(x509Certificate)), url))
 						&& ((notAfter = getNotAfter(
 								get(map = ObjectUtils.getIfNull(map, LinkedHashMap::new), lcs))) == null
 								|| ObjectUtils.compare(getNotAfter(x509Certificate), notAfter) > 0)) {
 					//
-					put(map, lcs, x509Certificate);
-					//
+					if (isValid(DomainValidator.getInstance(),
+							lcs = longestCommonSubstring(getName(getSubjectX500Principal(x509Certificate)), url))) {
+						//
+						put(map, lcs, x509Certificate);
+						//
+					} else if (!containsKey(tempMap = ObjectUtils.getIfNull(tempMap, LinkedHashMap::new), lcs)) {
+						//
+						put(tempMap, lcs, x509Certificate);
+						//
+					} // if
+						//
 				} // if
 					//
 			} // while
+				//
+			if ((map == null || map.isEmpty()) && tempMap != null && !tempMap.isEmpty()) {
+				//
+				final Optional<String> optional = max(stream(keySet(tempMap)),
+						Comparator.comparingInt(StringUtils::length));
+				//
+				if (optional != null && optional.isPresent()) {
+					//
+					final String key = optional.get();
+					//
+					put(map = ObjectUtils.getIfNull(map, LinkedHashMap::new), key, get(tempMap, key));
+					//
+				} // if
+					//
+			} // if
 				//
 		} // try
 			//
@@ -936,7 +964,7 @@ public class KeyStoreSslSshReport {
 		//
 		final DomainValidator domainValidator = DomainValidator.getInstance();
 		//
-		final List<Certificate> list = collect(
+		List<Certificate> list = collect(
 				filter(testAndApply(Objects::nonNull, certificates, Arrays::stream, null),
 						x -> isValid(domainValidator,
 								longestCommonSubstring(url,
@@ -964,10 +992,48 @@ public class KeyStoreSslSshReport {
 			//
 		} // for
 			//
+		if (name == null && date == null) {
+			//
+			final Multimap<String, Certificate> multimap = collect(
+					testAndApply(Objects::nonNull, certificates, Arrays::stream, null), LinkedListMultimap::create,
+					(a, b) -> put(a,
+							longestCommonSubstring(url,
+									getName(getSubjectX500Principal(cast(X509Certificate.class, b)))),
+							b),
+					KeyStoreSslSshReport::putAll);
+			//
+			final Optional<String> optional = max(stream(keySet(multimap)),
+					Comparator.comparingInt(StringUtils::length));
+			//
+			if (optional != null && optional.isPresent()) {
+				//
+				list = testAndApply(Objects::nonNull, multimap.get(optional.get()), ArrayList::new, null);
+				//
+			} // if
+				//
+		} // if
+			//
 		disconnect(httpsURLConnection);
 		//
 		return Pair.of(name, date);
 		//
+	}
+
+	private static <K, V> void putAll(final Multimap<K, V> instance,
+			final Multimap<? extends K, ? extends V> multimap) {
+		if (instance != null) {
+			instance.putAll(multimap);
+		}
+	}
+
+	private static <K, V> void put(final Multimap<K, V> instance, final K key, final V value) {
+		if (instance != null) {
+			instance.put(key, value);
+		}
+	}
+
+	private static <K> Set<K> keySet(final Multimap<K, ?> instance) {
+		return instance != null ? instance.keySet() : null;
 	}
 
 	private static Date getNotAfter(final X509Certificate instance) {
@@ -1515,6 +1581,13 @@ public class KeyStoreSslSshReport {
 		return instance != null && (collector != null || Proxy.isProxyClass(getClass(instance)))
 				? instance.collect(collector)
 				: null;
+		//
+	}
+
+	private static <T, R> R collect(final Stream<T> instance, final Supplier<R> supplier,
+			final BiConsumer<R, ? super T> accumulator, final BiConsumer<R, R> combiner) {
+		//
+		return instance != null ? instance.collect(supplier, accumulator, combiner) : null;
 		//
 	}
 
