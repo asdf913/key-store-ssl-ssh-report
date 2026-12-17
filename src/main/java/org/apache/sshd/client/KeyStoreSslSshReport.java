@@ -673,12 +673,12 @@ public class KeyStoreSslSshReport {
 				if ((isCertificateEntry(keyStore, alias = nextElement(aliases)) || isKeyEntry(keyStore, alias))
 						&& (certificate = getCertificate(keyStore, alias)) instanceof X509Certificate
 						&& (x509Certificate = (X509Certificate) certificate) != null
-						&& ((notAfter = getNotAfter(
-								get(map = ObjectUtils.getIfNull(map, LinkedHashMap::new), lcs))) == null
+						&& ((notAfter = getNotAfter(get(map = ObjectUtils.getIfNull(map, LinkedHashMap::new),
+								lcs = longestCommonSubstring(getName(getSubjectX500Principal(x509Certificate)),
+										url)))) == null
 								|| ObjectUtils.compare(getNotAfter(x509Certificate), notAfter) > 0)) {
 					//
-					if (isValid(DomainValidator.getInstance(),
-							lcs = longestCommonSubstring(getName(getSubjectX500Principal(x509Certificate)), url))) {
+					if (isValid(DomainValidator.getInstance(), lcs)) {
 						//
 						put(map, lcs, x509Certificate);
 						//
