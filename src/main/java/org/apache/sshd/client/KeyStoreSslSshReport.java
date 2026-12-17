@@ -1011,6 +1011,21 @@ public class KeyStoreSslSshReport {
 				//
 			} // if
 				//
+			for (int i = 0; i < size(list); i++) {
+				//
+				if (date != null) {
+					//
+					throw new IllegalStateException();
+					//
+				} // if
+					//
+				name = StringUtils.substringAfter(
+						getName(getSubjectX500Principal(x509Certificate = cast(X509Certificate.class, get(list, i)))), '=');
+				//
+				date = getNotAfter(x509Certificate);
+				//
+			} // for
+				//
 		} // if
 			//
 		disconnect(httpsURLConnection);
